@@ -30,8 +30,6 @@ public class Experience : MonoBehaviour
     [SerializeField] public LocaleTextButton aboutConfigurationButton;
     [SerializeField] public AddonsConfiguration addonsConfigurationMenu; // Integrated
     [SerializeField] public LocaleTextButton addonsConfigurationButton;
-    [SerializeField] public ParametersConfiguration parametersConfigurationMenu; // Integrated
-    [SerializeField] public LocaleTextButton parametersConfigurationButton;
     [SerializeField] public SessionConfiguration sessionConfigurationMenu; // Integrated
     [SerializeField] public LocaleTextButton sessionConfigurationButton;
     [SerializeField] public LocaleTextButton launchButton;
@@ -167,7 +165,6 @@ public class Experience : MonoBehaviour
             inputConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
             aboutConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
             addonsConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
-            parametersConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
             if (sessionConfigurationButton != null)
                 sessionConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
 
@@ -183,6 +180,14 @@ public class Experience : MonoBehaviour
         else
         {
             languageDropdown.transform.GetChild(0).gameObject.SetActive(false);
+        }
+
+        // Force session button to use "session_button" locale key regardless of how scene is configured
+        if (sessionConfigurationButton != null && sessionConfigurationButton.localeText != null)
+        {
+            sessionConfigurationButton.localeText.groupKey = "baseStrings";
+            sessionConfigurationButton.localeText.stringKey = "session_button";
+            sessionConfigurationButton.localeText.UpdateText();
         }
     }
 
@@ -272,9 +277,6 @@ public class Experience : MonoBehaviour
                 break;
             case "addons":
                 configurationMenuToOpen = addonsConfigurationMenu;
-                break;
-            case "parameters":
-                configurationMenuToOpen = parametersConfigurationMenu;
                 break;
             case "session":
                 configurationMenuToOpen = sessionConfigurationMenu;
@@ -413,16 +415,6 @@ public class Experience : MonoBehaviour
 
     }
 
-    private void SetParametersButton(bool activate)
-    {
-        if (parametersConfigurationButton == null)
-        {
-            return;
-        }
-
-        parametersConfigurationButton.button.interactable = activate;
-    }
-
     private void SetSessionButton(bool activate)
     {
         if (sessionConfigurationButton == null) return;
@@ -433,7 +425,6 @@ public class Experience : MonoBehaviour
     {
         SetInputButton(activate);
         SetAddonsButton(activate);
-        SetParametersButton(activate);
         SetSessionButton(activate);
     }
     #endregion

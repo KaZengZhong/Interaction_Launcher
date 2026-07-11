@@ -58,6 +58,7 @@
 
     "addons_button": "Addons",
     "parameters_button": "Parameters",
+    "session_button": "Session",
     "addons_title": "Addons",
     "parameters_title": "Parameters",
     "parameters_gridwidth": "Grid Width",
