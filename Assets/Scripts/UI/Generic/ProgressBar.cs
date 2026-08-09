@@ -36,6 +36,9 @@ public class ProgressBar : MonoBehaviour
 
     public void SetStatus(string status)
     {
+        if (fileCounter == null) return;
+        if (!fileCounter.gameObject.activeSelf)
+            fileCounter.gameObject.SetActive(true);
         fileCounter.text = status;
     }
 

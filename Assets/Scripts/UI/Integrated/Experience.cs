@@ -202,6 +202,15 @@ public class Experience : MonoBehaviour
     #endregion
 
     #region Experience Launching
+    public void CloseCurrentMenu()
+    {
+        if (actualOpenConfigurationMenu != null)
+        {
+            actualOpenConfigurationMenu.CloseMenu();
+            actualOpenConfigurationMenu = null;
+        }
+    }
+
     public void LaunchExperience()
     {
         // Starting setup
@@ -210,6 +219,7 @@ public class Experience : MonoBehaviour
             return;
         }
 
+        CloseCurrentMenu();
         SetLaunchButton(false);
         SetExperienceFeatureButtons(false);
         SetDownloadButton(false);

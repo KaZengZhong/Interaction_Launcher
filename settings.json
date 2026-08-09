@@ -37,5 +37,13 @@
                 "https://i.imgur.com/zRrWQgS.png"
             ]
         }
+        ,{
+            "name": "Maze MOTIONS",
+            "executableName": "VORTICES-2-main.exe",
+            "resultFolders": [],
+            "githubOwner": "KaZengZhong",
+            "githubRepo": "ExperienciaVR_Motions",
+            "imageUrls": []
+        }
     ]
 }

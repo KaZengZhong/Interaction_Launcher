@@ -1,16 +1,13 @@
-using System.Collections.Generic;
 using System.IO;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using System.Collections.Generic;
 
 public class SessionConfiguration : ConfigurationMenu
 {
     [Header("Sesión")]
-    [SerializeField] private TMP_Dropdown    sessionDropdown;
-    [SerializeField] private TMP_InputField  newSessionInput;
-    [SerializeField] private Button          addSessionButton;
-    [SerializeField] private Button          deleteSessionButton;
+    [SerializeField] private TMP_InputField  sessionNameInput;
 
     [Header("Usuario")]
     [SerializeField] private TMP_InputField  userIdInput;
@@ -23,9 +20,10 @@ public class SessionConfiguration : ConfigurationMenu
     [Header("Laberinto")]
     [SerializeField] private TMP_Dropdown    skinDropdown;
     [SerializeField] private Toggle          noCeilingToggle;
-    [SerializeField] private TMP_InputField  gridWidthInput;
-    [SerializeField] private TMP_InputField  gridHeightInput;
+    [SerializeField] private TMP_InputField  gridSizeInput;
     [SerializeField] private TMP_InputField  maxTotemsInput;
+    [SerializeField] private TMP_Dropdown    rotationModeDropdown;
+    [SerializeField] private TMP_Dropdown    movementModeDropdown;
 
     [Header("Layout")]
     [SerializeField] private RectTransform   scrollContent;
@@ -37,23 +35,27 @@ public class SessionConfiguration : ConfigurationMenu
     [SerializeField] private TMP_Text        alertText;
 
     // ---- constantes ----
-private static readonly string[] SkinNames = { "Castillo", "Madera", "Granito", "Artistico", "Verde", "Transparente" };
-    private const string DefaultGridWidth  = "10";
-    private const string DefaultGridHeight = "10";
-    private const int    MinGridSize       = 4;
+    private static readonly string[] SkinNames         = { "Castillo", "Madera", "Granito", "Artistico", "Verde", "Transparente" };
+    private static readonly string[] RotationModeNames = { "Joystick", "Head" };
+    private static readonly string[] MovementModeNames = { "Joystick", "Teleport", "Walk" };
+    private const string DefaultGridSize = "10";
+    private const int    MinGridSize     = 4;
 
     // ---- rutas ----
-    private string sessionJsonPath;
-    private string parametersPath;
-    private List<string> sessions = new List<string>();
-
-    private string SessionsDataPath =>
-        Application.persistentDataPath + "/launcher_sessions.json";
-
-    private string GetSessionParamsPath(string sessionName) =>
-        Application.persistentDataPath + "/params_" + sessionName + ".json";
+    private string configPath;
 
     // ---- ConfigurationMenu ----
+
+    private void OnEnable()
+    {
+        LocalizationController.OnLanguageChange += LocalizeLabels;
+        if (initialized) LocalizeLabels();
+    }
+
+    private void OnDisable()
+    {
+        LocalizationController.OnLanguageChange -= LocalizeLabels;
+    }
 
     public override void Initialize(int experienceId)
     {
@@ -61,81 +63,31 @@ private static readonly string[] SkinNames = { "Castillo", "Madera", "Granito", 
 
         string buildFolder = Application.streamingAssetsPath + "/" + experienceId + "/build";
         if (!Directory.Exists(buildFolder)) Directory.CreateDirectory(buildFolder);
-        sessionJsonPath = buildFolder + "/session.json";
-        parametersPath  = buildFolder + "/parameters.json";
+        configPath = buildFolder + "/config.json";
 
-        LoadSessions();
-        LoadSessionJson();
-        LoadParameters();
+        if (rotationModeDropdown != null)
+        {
+            rotationModeDropdown.ClearOptions();
+            rotationModeDropdown.AddOptions(new List<string>(RotationModeNames));
+        }
+        if (movementModeDropdown != null)
+        {
+            movementModeDropdown.ClearOptions();
+            movementModeDropdown.AddOptions(new List<string>(MovementModeNames));
+        }
+
+        LoadConfig();
         SetPlaceholders();
+        FixPlaceholderStyle();
+        LocalizeLabels();
 
-        addSessionButton.onClick.AddListener(AddSession);
-        deleteSessionButton.onClick.AddListener(DeleteSelectedSession);
         if (saveButton != null) saveButton.onClick.AddListener(Save);
         onlineToggle.onValueChanged.AddListener(_ => UpdateIPRowVisibility());
-        gridWidthInput.onEndEdit.AddListener(_  => UpdateMaxTotemsHint());
-        gridHeightInput.onEndEdit.AddListener(_ => UpdateMaxTotemsHint());
-        sessionDropdown.onValueChanged.AddListener(_ => LoadParameters());
+        gridSizeInput.onEndEdit.AddListener(_ => UpdateMaxTotemsHint());
         UpdateIPRowVisibility();
 
         initialized = true;
         StartCoroutine(RefreshLayout());
-    }
-
-    // ---- Sesiones ----
-
-    private void LoadSessions()
-    {
-        if (File.Exists(SessionsDataPath))
-        {
-            var wrapper = JsonUtility.FromJson<StringListWrapper>(File.ReadAllText(SessionsDataPath));
-            if (wrapper?.items != null) sessions = wrapper.items;
-        }
-        RefreshSessionDropdown();
-    }
-
-    private void SaveSessions()
-    {
-        File.WriteAllText(SessionsDataPath, JsonUtility.ToJson(new StringListWrapper { items = sessions }));
-    }
-
-    private void RefreshSessionDropdown()
-    {
-        sessionDropdown.ClearOptions();
-        if (sessions.Count == 0)
-        {
-            sessionDropdown.AddOptions(new List<string> { "— sin sesiones —" });
-            sessionDropdown.interactable = false;
-            deleteSessionButton.interactable = false;
-        }
-        else
-        {
-            sessionDropdown.AddOptions(new List<string>(sessions));
-            sessionDropdown.interactable = true;
-            deleteSessionButton.interactable = true;
-        }
-    }
-
-    public void AddSession()
-    {
-        string name = newSessionInput.text.Trim();
-        if (string.IsNullOrEmpty(name)) { ShowAlert("Escribe un nombre de sesión"); return; }
-        name = char.ToUpper(name[0]) + name.Substring(1);
-        if (sessions.Contains(name)) { ShowAlert("Esa sesión ya existe"); return; }
-        sessions.Add(name);
-        SaveSessions();
-        RefreshSessionDropdown();
-        sessionDropdown.value = sessions.Count - 1;
-        newSessionInput.text = "";
-        ClearAlert();
-    }
-
-    public void DeleteSelectedSession()
-    {
-        if (sessions.Count == 0) return;
-        sessions.RemoveAt(sessionDropdown.value);
-        SaveSessions();
-        RefreshSessionDropdown();
     }
 
     // ---- Online / IP ----
@@ -149,18 +101,15 @@ private static readonly string[] SkinNames = { "Castillo", "Madera", "Granito", 
 
     private void SetPlaceholders()
     {
-        SetPlaceholder(gridWidthInput,  DefaultGridWidth);
-        SetPlaceholder(gridHeightInput, DefaultGridHeight);
+        SetPlaceholder(gridSizeInput, DefaultGridSize);
         UpdateMaxTotemsHint();
     }
 
     private void UpdateMaxTotemsHint()
     {
-        int w, h;
-        if (!int.TryParse(gridWidthInput.text,  out w)) int.TryParse(DefaultGridWidth,  out w);
-        if (!int.TryParse(gridHeightInput.text, out h)) int.TryParse(DefaultGridHeight, out h);
-        int estimated = Mathf.Max(0, w * h / 4);
-        SetPlaceholder(maxTotemsInput, "Dejar vacío para todas las intersecciones");
+        int s;
+        if (!int.TryParse(gridSizeInput.text, out s)) int.TryParse(DefaultGridSize, out s);
+        SetPlaceholder(maxTotemsInput, L("parameters_maxtotems_hint"));
     }
 
     private void SetPlaceholder(TMP_InputField field, string text)
@@ -170,92 +119,144 @@ private static readonly string[] SkinNames = { "Castillo", "Madera", "Granito", 
         if (ph != null) ph.text = text;
     }
 
+    private void LocalizeLabels()
+    {
+        var rows = new System.Collections.Generic.Dictionary<string, string>
+        {
+            { "Row_SessionName", "parameters_session"    },
+            { "Row_UserId",      "parameters_userid"     },
+            { "Row_Online",      "parameters_online"     },
+            { "Row_IP",          "parameters_ip"         },
+            { "Row_Skin",        "parameters_skin"       },
+            { "Row_NoCeiling",   "parameters_noceiling"  },
+            { "Row_GridSize",    "parameters_gridsize"   },
+            { "Row_MaxTotems",   "parameters_maxtotems"  },
+            { "Row_Rotation",    "parameters_rotationmode"   },
+            { "Row_Movement",    "parameters_movementmode"   },
+        };
+
+        foreach (var kv in rows)
+        {
+            var row = transform.Find("Session Scrollview/Viewport/Content/" + kv.Key);
+            if (row == null) continue;
+            var label = GetRowLabel(row);
+            if (label != null)
+                label.text = LocalizationController.instance.FetchString("baseStrings", kv.Value);
+        }
+
+        UpdateMaxTotemsHint();
+
+        // Botón Guardar
+        if (saveButton != null)
+        {
+            var txt = saveButton.GetComponentInChildren<TMP_Text>();
+            if (txt != null) txt.text = LocalizationController.instance.FetchString("baseStrings", "parameters_save");
+        }
+    }
+
+    private TMP_Text GetRowLabel(Transform row)
+    {
+        foreach (var t in row.GetComponentsInChildren<TMP_Text>(true))
+        {
+            if (t.GetComponentInParent<TMP_InputField>() != null) continue;
+            if (t.GetComponentInParent<TMP_Dropdown>() != null) continue;
+            return t;
+        }
+        return null;
+    }
+
+    private void FixPlaceholderStyle()
+    {
+        foreach (var field in GetComponentsInChildren<TMP_InputField>(true))
+        {
+            TMP_Text ph = field.placeholder as TMP_Text;
+            if (ph == null) continue;
+            ph.fontStyle = FontStyles.Normal;
+            ph.color = new Color(0.6f, 0.6f, 0.6f, 1f);
+        }
+    }
+
     // ---- Guardar ----
 
     public void Save()
     {
-        if (sessions.Count == 0 || !sessionDropdown.interactable)
+        string sessionName = sessionNameInput != null ? sessionNameInput.text.Trim() : "";
+        if (string.IsNullOrEmpty(sessionName))
         {
-            ShowAlert("Crea o selecciona una sesión"); return;
+            ShowAlert(L("parameters_alert_session")); return;
         }
         if (!int.TryParse(userIdInput.text.Trim(), out int userId) || userId < 0)
         {
-            ShowAlert("User ID debe ser un número ≥ 0"); return;
+            ShowAlert(L("parameters_alert_userid")); return;
         }
 
-        var sessionData = new SessionData
+        string ip = onlineToggle.isOn && ipInput != null ? ipInput.text.Trim() : "";
+        if (onlineToggle.isOn && string.IsNullOrEmpty(ip))
         {
-            sessionName     = sessions[sessionDropdown.value],
-            userId          = userId,
-            environmentName = "Maze",
-            isOnlineSession = onlineToggle.isOn,
-            ipAddress       = onlineToggle.isOn && ipInput != null ? ipInput.text.Trim() : ""
-        };
-        File.WriteAllText(sessionJsonPath, JsonUtility.ToJson(sessionData, true));
+            ShowAlert(L("parameters_alert_ip")); return;
+        }
 
-        var p = new MazeParameters();
-        int.TryParse(gridWidthInput.text,  out p.gridWidth);
-        int.TryParse(gridHeightInput.text, out p.gridHeight);
-        if (!int.TryParse(maxTotemsInput.text, out p.maxTotems))
-            p.maxTotems = -1;
+        var config = new ConfigData();
+        config.sessionName     = sessionName;
+        config.userId          = userId;
+        config.environmentName = "Maze";
+        config.isOnlineSession = onlineToggle.isOn;
+        config.ipAddress       = ip;
 
-        if (p.gridWidth < 0)  { ShowAlert("Grid Width no puede ser negativo"); return; }
-        if (p.gridHeight < 0) { ShowAlert("Grid Height no puede ser negativo"); return; }
-        if (p.maxTotems < -1) { ShowAlert("Max Totems no puede ser menor a -1"); return; }
+        int.TryParse(gridSizeInput.text, out config.gridWidth);
+        config.gridHeight = config.gridWidth;
+        if (!int.TryParse(maxTotemsInput.text, out config.maxTotems))
+            config.maxTotems = -1;
 
-        if (p.gridWidth  > 0 && p.gridWidth  < MinGridSize) p.gridWidth  = MinGridSize;
-        if (p.gridHeight > 0 && p.gridHeight < MinGridSize) p.gridHeight = MinGridSize;
-        p.skinName  = skinDropdown   != null ? SkinNames[skinDropdown.value] : "Dungeon";
-        p.noCeiling = noCeilingToggle != null && noCeilingToggle.isOn;
-        string json = JsonUtility.ToJson(p);
-        File.WriteAllText(GetSessionParamsPath(sessions[sessionDropdown.value]), json);
-        File.WriteAllText(parametersPath, json);
+        if (config.gridWidth < 0)  { ShowAlert(L("parameters_alert_size_negative")); return; }
+        if (config.maxTotems < -1) { ShowAlert(L("parameters_alert_totems")); return; }
 
-        ShowAlert("Guardado correctamente");
+        if (config.gridWidth > 0 && config.gridWidth < MinGridSize) config.gridWidth = config.gridHeight = MinGridSize;
+        config.skinName     = skinDropdown         != null ? SkinNames[skinDropdown.value]        : "Dungeon";
+        config.noCeiling    = noCeilingToggle      != null && noCeilingToggle.isOn;
+        config.rotationMode = rotationModeDropdown != null ? rotationModeDropdown.value           : 0;
+        config.movementMode = movementModeDropdown != null ? movementModeDropdown.value           : 0;
+
+        File.WriteAllText(configPath, JsonUtility.ToJson(config, true));
+        ShowAlert(L("parameters_alert_saved"));
     }
 
     // ---- Cargar ----
 
-    private void LoadSessionJson()
+    private void LoadConfig()
     {
-        if (!File.Exists(sessionJsonPath)) return;
+        if (!File.Exists(configPath)) return;
         try
         {
-            var data = JsonUtility.FromJson<SessionData>(File.ReadAllText(sessionJsonPath));
+            var data = JsonUtility.FromJson<ConfigData>(File.ReadAllText(configPath));
             if (data == null) return;
-            int idx = sessions.IndexOf(data.sessionName);
-            if (idx >= 0) sessionDropdown.value = idx;
-            userIdInput.text = data.userId >= 0 ? data.userId.ToString() : "";
+            if (sessionNameInput != null) sessionNameInput.text = data.sessionName;
+            userIdInput.text  = data.userId >= 0 ? data.userId.ToString() : "";
             onlineToggle.isOn = data.isOnlineSession;
             if (ipInput != null) ipInput.text = data.ipAddress ?? "";
+            if (gridSizeInput   != null) gridSizeInput.text  = data.gridWidth  > 0 ? data.gridWidth.ToString() : "";
+            if (maxTotemsInput  != null) maxTotemsInput.text = data.maxTotems >= 0 ? data.maxTotems.ToString() : "";
+            if (skinDropdown != null)
+            {
+                int idx = System.Array.IndexOf(SkinNames, data.skinName);
+                skinDropdown.value = idx >= 0 ? idx : 0;
+            }
+            if (noCeilingToggle      != null) noCeilingToggle.isOn      = data.noCeiling;
+            if (rotationModeDropdown != null) rotationModeDropdown.value = Mathf.Clamp(data.rotationMode, 0, RotationModeNames.Length - 1);
+            if (movementModeDropdown != null) movementModeDropdown.value = Mathf.Clamp(data.movementMode, 0, MovementModeNames.Length - 1);
         }
         catch (System.Exception e)
         {
-            Debug.LogWarning("[SessionConfiguration] Error leyendo session.json: " + e.Message);
+            Debug.LogWarning("[SessionConfiguration] Error leyendo config.json: " + e.Message);
         }
+        UpdateMaxTotemsHint();
     }
 
-    private void LoadParameters()
+    // ---- Localización ----
+
+    private string L(string key)
     {
-        if (sessions.Count == 0) return;
-        string sessionName = sessions[sessionDropdown.value];
-        string path = GetSessionParamsPath(sessionName);
-        if (!File.Exists(path)) return;
-        try
-        {
-            var p = JsonUtility.FromJson<MazeParameters>(File.ReadAllText(path));
-            if (gridWidthInput  != null) gridWidthInput.text  = p.gridWidth  > 0 ? p.gridWidth.ToString()  : "";
-            if (gridHeightInput != null) gridHeightInput.text = p.gridHeight > 0 ? p.gridHeight.ToString() : "";
-            if (maxTotemsInput  != null) maxTotemsInput.text  = p.maxTotems >= 0 ? p.maxTotems.ToString()  : "";
-            if (skinDropdown != null)
-            {
-                int idx = System.Array.IndexOf(SkinNames, p.skinName);
-                skinDropdown.value = idx >= 0 ? idx : 0;
-            }
-            if (noCeilingToggle != null) noCeilingToggle.isOn = p.noCeiling;
-        }
-        catch { }
-        UpdateMaxTotemsHint();
+        try { return LocalizationController.instance.FetchString("baseStrings", key); } catch { return key; }
     }
 
     // ---- Alerta ----
@@ -265,37 +266,23 @@ private static readonly string[] SkinNames = { "Castillo", "Madera", "Granito", 
         if (alertText != null) alertText.text = msg;
     }
 
-    private void ClearAlert()
-    {
-        if (alertText != null) alertText.text = "";
-    }
-
     // ---- Clases de datos ----
 
     [System.Serializable]
-    public class SessionData
+    public class ConfigData
     {
         public string sessionName     = "";
         public int    userId          = -1;
         public string environmentName = "Maze";
         public bool   isOnlineSession = false;
         public string ipAddress       = "";
-    }
-
-    [System.Serializable]
-    private class MazeParameters
-    {
-        public int    gridWidth;
-        public int    gridHeight;
-        public int    maxTotems;
-        public string skinName  = "Dungeon";
-        public bool   noCeiling = false;
-    }
-
-    [System.Serializable]
-    private class StringListWrapper
-    {
-        public List<string> items;
+        public int    gridWidth       = 0;
+        public int    gridHeight      = 0;
+        public int    maxTotems       = -1;
+        public string skinName        = "Dungeon";
+        public bool   noCeiling       = false;
+        public int    rotationMode    = 0;
+        public int    movementMode    = 0;
     }
 
     private System.Collections.IEnumerator RefreshLayout()
