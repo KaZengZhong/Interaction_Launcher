@@ -71,6 +71,8 @@
     "parameters_gridwidth": "Ancho de sala",
     "parameters_gridheight": "Alto de sala",
     "parameters_maxtotems": "Máx. tótems:",
+    "parameters_totensreq": "Tótems para salir:",
+    "parameters_totensreq_hint": "Vacío = 1, 0 = siempre abierta",
     "parameters_rotationmode": "Modo de rotación:",
     "parameters_movementmode": "Modo de movimiento:",
     "parameters_save": "Guardar",

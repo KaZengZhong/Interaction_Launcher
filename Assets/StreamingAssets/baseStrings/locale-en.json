@@ -71,6 +71,8 @@
     "parameters_gridwidth": "Grid Width",
     "parameters_gridheight": "Grid Height",
     "parameters_maxtotems": "Max Totems:",
+    "parameters_totensreq": "Totems to exit:",
+    "parameters_totensreq_hint": "Empty = 1, 0 = always open",
     "parameters_rotationmode": "Rotation Mode:",
     "parameters_movementmode": "Movement Mode:",
     "parameters_save": "Save",

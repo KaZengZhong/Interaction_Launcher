@@ -22,6 +22,7 @@ public class SessionConfiguration : ConfigurationMenu
     [SerializeField] private Toggle          noCeilingToggle;
     [SerializeField] private TMP_InputField  gridSizeInput;
     [SerializeField] private TMP_InputField  maxTotemsInput;
+    [SerializeField] private TMP_InputField  totensRequeridosInput;
     [SerializeField] private TMP_Dropdown    rotationModeDropdown;
     [SerializeField] private TMP_Dropdown    movementModeDropdown;
 
@@ -36,7 +37,7 @@ public class SessionConfiguration : ConfigurationMenu
 
     // ---- constantes ----
     private static readonly string[] SkinNames         = { "Castillo", "Madera", "Granito", "Artistico", "Verde", "Transparente" };
-    private static readonly string[] RotationModeNames = { "Joystick", "Head" };
+    private static readonly string[] RotationModeNames = { "Joystick", "Head", "Snap" };
     private static readonly string[] MovementModeNames = { "Joystick", "Teleport", "Walk" };
     private const string DefaultGridSize = "10";
     private const int    MinGridSize     = 4;
@@ -102,6 +103,7 @@ public class SessionConfiguration : ConfigurationMenu
     private void SetPlaceholders()
     {
         SetPlaceholder(gridSizeInput, DefaultGridSize);
+        SetPlaceholder(totensRequeridosInput, L("parameters_totensreq_hint"));
         UpdateMaxTotemsHint();
     }
 
@@ -130,8 +132,9 @@ public class SessionConfiguration : ConfigurationMenu
             { "Row_Skin",        "parameters_skin"       },
             { "Row_NoCeiling",   "parameters_noceiling"  },
             { "Row_GridSize",    "parameters_gridsize"   },
-            { "Row_MaxTotems",   "parameters_maxtotems"  },
-            { "Row_Rotation",    "parameters_rotationmode"   },
+            { "Row_MaxTotems",          "parameters_maxtotems"      },
+            { "Row_TotensRequeridos",   "parameters_totensreq"      },
+            { "Row_Rotation",           "parameters_rotationmode"   },
             { "Row_Movement",    "parameters_movementmode"   },
         };
 
@@ -207,6 +210,8 @@ public class SessionConfiguration : ConfigurationMenu
         config.gridHeight = config.gridWidth;
         if (!int.TryParse(maxTotemsInput.text, out config.maxTotems))
             config.maxTotems = -1;
+        if (!int.TryParse(totensRequeridosInput != null ? totensRequeridosInput.text : "", out config.totensRequeridos))
+            config.totensRequeridos = -1;
 
         if (config.gridWidth < 0)  { ShowAlert(L("parameters_alert_size_negative")); return; }
         if (config.maxTotems < -1) { ShowAlert(L("parameters_alert_totems")); return; }
@@ -235,7 +240,8 @@ public class SessionConfiguration : ConfigurationMenu
             onlineToggle.isOn = data.isOnlineSession;
             if (ipInput != null) ipInput.text = data.ipAddress ?? "";
             if (gridSizeInput   != null) gridSizeInput.text  = data.gridWidth  > 0 ? data.gridWidth.ToString() : "";
-            if (maxTotemsInput  != null) maxTotemsInput.text = data.maxTotems >= 0 ? data.maxTotems.ToString() : "";
+            if (maxTotemsInput        != null) maxTotemsInput.text        = data.maxTotems        >= 0 ? data.maxTotems.ToString()        : "";
+            if (totensRequeridosInput != null) totensRequeridosInput.text = data.totensRequeridos >= 0 ? data.totensRequeridos.ToString() : "";
             if (skinDropdown != null)
             {
                 int idx = System.Array.IndexOf(SkinNames, data.skinName);
@@ -278,8 +284,9 @@ public class SessionConfiguration : ConfigurationMenu
         public string ipAddress       = "";
         public int    gridWidth       = 0;
         public int    gridHeight      = 0;
-        public int    maxTotems       = -1;
-        public string skinName        = "Dungeon";
+        public int    maxTotems          = -1;
+        public int    totensRequeridos   = -1;
+        public string skinName           = "Dungeon";
         public bool   noCeiling       = false;
         public int    rotationMode    = 0;
         public int    movementMode    = 0;

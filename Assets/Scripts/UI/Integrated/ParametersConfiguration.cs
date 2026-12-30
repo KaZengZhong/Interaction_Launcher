@@ -8,6 +8,7 @@ public class ParametersConfiguration : ConfigurationMenu
     [Header("Laberinto")]
     [SerializeField] private TMP_InputField gridSizeInput;
     [SerializeField] private TMP_InputField maxTotemsInput;
+    [SerializeField] private TMP_InputField totensRequeridosInput;
     [SerializeField] private TMP_Dropdown   skinDropdown;
     [SerializeField] private TMP_Dropdown   rotationModeDropdown;
     [SerializeField] private TMP_Dropdown   movementModeDropdown;
@@ -42,6 +43,7 @@ public class ParametersConfiguration : ConfigurationMenu
     private void SetPlaceholders()
     {
         SetPlaceholder(gridSizeInput, DefaultGridSize + " (mín " + MinGridSize + ")");
+        SetPlaceholder(totensRequeridosInput, "vacío = 1, 0 = siempre abierta");
         UpdateMaxTotemsHint();
     }
 
@@ -86,6 +88,8 @@ public class ParametersConfiguration : ConfigurationMenu
                 rotationModeDropdown.value = Mathf.Clamp(p.rotationMode, 0, RotationModeNames.Length - 1);
             if (movementModeDropdown != null)
                 movementModeDropdown.value = Mathf.Clamp(p.movementMode, 0, MovementModeNames.Length - 1);
+            if (totensRequeridosInput != null)
+                totensRequeridosInput.text = p.totensRequeridos >= 0 ? p.totensRequeridos.ToString() : "";
         }
         catch { }
         UpdateMaxTotemsHint();
@@ -104,6 +108,8 @@ public class ParametersConfiguration : ConfigurationMenu
         p.skinName     = skinDropdown         != null ? SkinNames[skinDropdown.value]                 : "Dungeon";
         p.rotationMode = rotationModeDropdown  != null ? rotationModeDropdown.value                   : 0;
         p.movementMode = movementModeDropdown  != null ? movementModeDropdown.value                   : 0;
+        if (!int.TryParse(totensRequeridosInput != null ? totensRequeridosInput.text : "", out p.totensRequeridos))
+            p.totensRequeridos = -1; // vacío = usar valor del Inspector
 
         string buildFolder = Path.GetDirectoryName(parametersPath);
         if (!Directory.Exists(buildFolder))
@@ -118,9 +124,10 @@ public class ParametersConfiguration : ConfigurationMenu
         public int    gridWidth;
         public int    gridHeight;
         public int    maxTotems;
-        public string skinName     = "Dungeon";
-        public int    rotationMode = 0;
-        public int    movementMode = 0;
+        public int    totensRequeridos = -1;
+        public string skinName         = "Dungeon";
+        public int    rotationMode     = 0;
+        public int    movementMode     = 0;
     }
     #endregion
 }
