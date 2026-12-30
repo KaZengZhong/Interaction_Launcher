@@ -118,7 +118,9 @@ public class LocalizationController : MonoBehaviour
         }
         else
         {
-            if (experienceStrings[int.Parse(groupKey)].TryGetValue(stringKey, out var localizedString))
+            int idx = int.Parse(groupKey);
+            if (idx >= 0 && idx < experienceStrings.Count &&
+                experienceStrings[idx].TryGetValue(stringKey, out var localizedString))
             {
                 return localizedString;
             }

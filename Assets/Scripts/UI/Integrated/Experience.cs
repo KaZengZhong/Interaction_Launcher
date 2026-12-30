@@ -30,6 +30,8 @@ public class Experience : MonoBehaviour
     [SerializeField] public LocaleTextButton aboutConfigurationButton;
     [SerializeField] public AddonsConfiguration addonsConfigurationMenu; // Integrated
     [SerializeField] public LocaleTextButton addonsConfigurationButton;
+    [SerializeField] public ParametersConfiguration parametersConfigurationMenu; // Integrated
+    [SerializeField] public LocaleTextButton parametersConfigurationButton;
     [SerializeField] public SessionConfiguration sessionConfigurationMenu; // Integrated
     [SerializeField] public LocaleTextButton sessionConfigurationButton;
     [SerializeField] public LocaleTextButton launchButton;
@@ -165,8 +167,8 @@ public class Experience : MonoBehaviour
             inputConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
             aboutConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
             addonsConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
-            if (sessionConfigurationButton != null)
-                sessionConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
+            if (parametersConfigurationButton != null)
+                parametersConfigurationButton.transform.GetChild(0).gameObject.SetActive(false);
 
             languageDropdown.transform.GetChild(0).gameObject.SetActive(true);
             TMP_Dropdown dropdown = languageDropdown.GetComponentInChildren<TMP_Dropdown>();
@@ -180,14 +182,6 @@ public class Experience : MonoBehaviour
         else
         {
             languageDropdown.transform.GetChild(0).gameObject.SetActive(false);
-        }
-
-        // Force session button to use "session_button" locale key regardless of how scene is configured
-        if (sessionConfigurationButton != null && sessionConfigurationButton.localeText != null)
-        {
-            sessionConfigurationButton.localeText.groupKey = "baseStrings";
-            sessionConfigurationButton.localeText.stringKey = "session_button";
-            sessionConfigurationButton.localeText.UpdateText();
         }
     }
 
@@ -219,13 +213,14 @@ public class Experience : MonoBehaviour
             return;
         }
 
+        // Guardar antes de lanzar
+        parametersConfigurationMenu?.SaveParameters();
+        sessionConfigurationMenu?.Save();
         CloseCurrentMenu();
+
         SetLaunchButton(false);
         SetExperienceFeatureButtons(false);
         SetDownloadButton(false);
-
-        // Inject inputs
-        // Injecting input logic here
 
         // Launch
         if (experienceProcess == null || experienceProcess.HasExited)
@@ -287,6 +282,9 @@ public class Experience : MonoBehaviour
                 break;
             case "addons":
                 configurationMenuToOpen = addonsConfigurationMenu;
+                break;
+            case "parameters":
+                configurationMenuToOpen = parametersConfigurationMenu;
                 break;
             case "session":
                 configurationMenuToOpen = sessionConfigurationMenu;
@@ -425,6 +423,16 @@ public class Experience : MonoBehaviour
 
     }
 
+    private void SetParametersButton(bool activate)
+    {
+        if (parametersConfigurationButton == null)
+        {
+            return;
+        }
+
+        parametersConfigurationButton.button.interactable = activate;
+    }
+
     private void SetSessionButton(bool activate)
     {
         if (sessionConfigurationButton == null) return;
@@ -435,6 +443,7 @@ public class Experience : MonoBehaviour
     {
         SetInputButton(activate);
         SetAddonsButton(activate);
+        SetParametersButton(activate);
         SetSessionButton(activate);
     }
     #endregion
@@ -666,7 +675,7 @@ public class Experience : MonoBehaviour
                     mainAssetIndex = i;
                 }
             }
-            string downloadUrl = releaseInfo.assets[mainAssetIndex].browser_download_url; // FIX: usar browser_download_url en vez de url
+            string downloadUrl = releaseInfo.assets[mainAssetIndex].browser_download_url;
             string downloadTitle = releaseInfo.tag_name;
 
             yield return StartCoroutine(DownloadAsset(downloadUrl, downloadTitle));
@@ -909,7 +918,7 @@ public class Experience : MonoBehaviour
     public class AssetInfo
     {
         public string url;
-        public string browser_download_url; // FIX: era download_url, no coincidía con la API de GitHub
+        public string browser_download_url;
         public string name;
         public long size;
     }

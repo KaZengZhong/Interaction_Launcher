@@ -14,6 +14,14 @@ public class LocaleText : LocaleComponent, IPointerClickHandler
     public string groupKey;
     public string stringKey;
 
+    // Panels hidden during language change never receive OnLanguageChange; calling UpdateText here
+    // ensures the text reflects the current locale when the panel is re-enabled.
+    protected override void OnEnable()
+    {
+        base.OnEnable();
+        UpdateText();
+    }
+
     public string GetData()
     {
         return textBox.text;

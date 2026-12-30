@@ -21769,6 +21769,8 @@ MonoBehaviour:
   aboutConfigurationButton: {fileID: 2133217303274983412}
   addonsConfigurationMenu: {fileID: 7115430604456113329}
   addonsConfigurationButton: {fileID: 140317090454770970}
+  parametersConfigurationMenu: {fileID: 0}
+  parametersConfigurationButton: {fileID: 0}
   sessionConfigurationMenu: {fileID: 5047202249793962581}
   sessionConfigurationButton: {fileID: 2314115972436302352}
   launchButton: {fileID: 5547619977833032529}
